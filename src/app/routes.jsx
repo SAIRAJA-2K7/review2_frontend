@@ -1,6 +1,8 @@
 import { createBrowserRouter } from "react-router";
 import { SplashScreen } from "./pages/SplashScreen";
 import { OverviewPage } from "./pages/OverviewPage";
+import { OnboardingScreen } from "./pages/OnboardingScreen";
+import { CityDetailsPage } from "./pages/CityDetailsPage";
 import { LoginScreen } from "./pages/LoginScreen";
 import { CitizenLayout } from "./layouts/CitizenLayout";
 import { AdminLayout } from "./layouts/AdminLayout";
@@ -19,6 +21,12 @@ import { ViewFeedback } from "./pages/admin/ViewFeedback";
 export const router = createBrowserRouter([{
   path: "/",
   Component: SplashScreen
+}, {
+  path: "/onboarding",
+  Component: OnboardingScreen
+}, {
+  path: "/city-details",
+  Component: CityDetailsPage
 }, {
   path: "/overview",
   Component: OverviewPage
