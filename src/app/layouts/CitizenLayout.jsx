@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router';
 import { Home, MapPin, FileText, MessageSquare, LogOut } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -26,6 +27,7 @@ export function CitizenLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const {
+    userRole,
     setUserRole
   } = useApp();
   const handleLogout = () => {
@@ -33,6 +35,13 @@ export function CitizenLayout() {
     toast.success('Logged out successfully');
     navigate('/login');
   };
+
+  useEffect(() => {
+    if (!userRole || userRole !== 'citizen') {
+      navigate('/login');
+    }
+  }, [userRole, navigate]);
+
   const isActive = path => {
     if (path === '/citizen') {
       return location.pathname === '/citizen';
