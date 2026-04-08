@@ -4,7 +4,8 @@ const AppContext = /*#__PURE__*/createContext(undefined);
 export const AppProvider = ({
   children
 }) => {
-  const [userRole, setUserRole] = useState(null);
+  const storedRole = localStorage.getItem('userRole');
+  const [userRole, setUserRole] = useState(storedRole || null);
   const [reports, setReports] = useState([{
     id: '1',
     issueType: 'Road Maintenance',
@@ -55,6 +56,14 @@ export const AppProvider = ({
       sessionStorage.setItem('cityServices', JSON.stringify(services));
     }
   }, [services]);
+
+  useEffect(() => {
+    if (userRole) {
+      localStorage.setItem('userRole', userRole);
+    } else {
+      localStorage.removeItem('userRole');
+    }
+  }, [userRole]);
 
   const addReport = report => {
     const newReport = {

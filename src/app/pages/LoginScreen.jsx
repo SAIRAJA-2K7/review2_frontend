@@ -8,7 +8,7 @@ import { motion } from 'motion/react';
 import { useApp } from '../context/AppContext';
 import { toast } from 'sonner';
 import { Toaster } from '../components/ui/sonner';
-import { users } from '../data';
+import { registerUser, requestOtp, verifyOtp } from '../services/api';
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 export function LoginScreen() {
   const [username, setUsername] = useState('');
@@ -37,14 +37,26 @@ export function LoginScreen() {
   useEffect(() => {
     generateCaptcha();
   }, []);
-  const handleSubmit = e => {
+
+  const isValidEmail = email => /^\S+@\S+\.\S+$/.test(email);
+  const isNumeric = value => /^\d+$/.test(value);
+
+  const handleSubmit = async e => {
     e.preventDefault();
     if (!username || !password) {
       toast.error('Please fill in all fields');
       return;
     }
+    if (!isValidEmail(username)) {
+      toast.error('Enter a valid email address');
+      return;
+    }
     if (isSignUp && username.length < 5) {
       toast.error('Username must be at least 5 characters long');
+      return;
+    }
+    if (password.length < 8) {
+      toast.error('Password must be at least 8 characters long');
       return;
     }
     if (captchaInput.toLowerCase() !== captchaText.toLowerCase()) {
@@ -54,84 +66,35 @@ export function LoginScreen() {
       return;
     }
 
-    if (isSignUp) {
-      // Sign up - POST request to register new user
-      fetch("http://localhost:8080/api/users/register", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ username, password, role })
-      })
-        .then(res => res.json())
-        .then(data => {
-          if (data.error) {
-            toast.error(data.error);
-            return;
-          }
-          toast.success('Account created successfully!');
-          setIsSignUp(false);
-          setCaptchaInput('');
-          generateCaptcha();
-        })
-        .catch(err => {
-          console.error(err);
-          toast.error("Server error");
-        });
-    } else if (!otpSent) {
-      fetch("http://localhost:8080/api/users/request-otp", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ username, password })
-      })
-        .then(res => {
-          if (!res.ok) {
-            throw new Error("Invalid credentials");
-          }
-          return res.json();
-        })
-        .then(() => {
-          toast.success('OTP sent to your email');
-          setOtpSent(true);
-        })
-        .catch(err => {
-          console.error(err);
-          toast.error('Invalid email or password');
-        });
-    } else {
-      if (!otp) {
-        toast.error('Please enter the OTP sent to your email');
-        return;
+    try {
+      if (isSignUp) {
+        await registerUser({ username, password, role });
+        toast.success('Account created successfully!');
+        setIsSignUp(false);
+        setCaptchaInput('');
+        generateCaptcha();
+      } else if (!otpSent) {
+        await requestOtp({ username, password });
+        toast.success('OTP sent to your email');
+        setOtpSent(true);
+      } else {
+        if (!otp || !isNumeric(otp) || otp.length !== 6) {
+          toast.error('Enter a valid 6-digit OTP');
+          return;
+        }
+        const user = await verifyOtp({ username, otp });
+        if (user.role !== role) {
+          toast.error('Wrong role selected');
+          return;
+        }
+        toast.success('Login successful!');
+        setUserRole(role);
+        if (role === 'admin') navigate('/admin');
+        else navigate('/citizen');
       }
-      fetch("http://localhost:8080/api/users/verify-otp", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ username, otp })
-      })
-        .then(res => {
-          if (!res.ok) {
-            throw new Error("Invalid OTP");
-          }
-          return res.json();
-        })
-        .then(user => {
-          if (user.role !== role) {
-            toast.error("Wrong role selected");
-            return;
-          }
-          toast.success("Login successful!");
-          setUserRole(role);
-          if (role === "admin") navigate("/admin");
-          else navigate("/citizen");
-        })
-        .catch(err => {
-          console.error(err);
-          toast.error('Invalid or expired OTP');
-        });
+    } catch (err) {
+      console.error(err);
+      toast.error(err.message || 'Server error');
     }
   };
   return /*#__PURE__*/_jsxs("div", {
