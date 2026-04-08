@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../context/AppContext';
 import { toast } from 'sonner';
 import { Toaster } from '../components/ui/sonner';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 const navItems = [{
   path: '/admin',
@@ -31,6 +31,7 @@ export function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const {
+    userRole,
     setUserRole
   } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -39,6 +40,13 @@ export function AdminLayout() {
     toast.success('Logged out successfully');
     navigate('/login');
   };
+
+  useEffect(() => {
+    if (!userRole || userRole !== 'admin') {
+      navigate('/login');
+    }
+  }, [userRole, navigate]);
+
   const isActive = path => {
     if (path === '/admin') {
       return location.pathname === '/admin';
