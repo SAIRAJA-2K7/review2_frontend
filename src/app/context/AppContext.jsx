@@ -1,51 +1,29 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { jsx as _jsx } from "react/jsx-runtime";
+import { fetchServices, fetchReports, fetchFeedback, createReport, createFeedback } from '../services/api';
 const AppContext = /*#__PURE__*/createContext(undefined);
 export const AppProvider = ({
   children
 }) => {
   const storedRole = localStorage.getItem('userRole');
+  const storedUser = localStorage.getItem('currentUser');
   const [userRole, setUserRole] = useState(storedRole || null);
-  const [reports, setReports] = useState([{
-    id: '1',
-    issueType: 'Road Maintenance',
-    description: 'Pothole on Main Street causing traffic issues',
-    location: 'Main Street, Downtown',
-    status: 'in-progress',
-    date: '2026-02-20',
-    citizenName: 'John Smith',
-    adminResponse: 'We are working on fixing this issue. Expected completion by Feb 25.'
-  }, {
-    id: '2',
-    issueType: 'Street Light',
-    description: 'Street light not working near Central Park',
-    location: 'Central Park Avenue',
-    status: 'pending',
-    date: '2026-02-21',
-    citizenName: 'Sarah Johnson',
-    adminResponse: null
-  }, {
-    id: '3',
-    issueType: 'Water Supply',
-    description: 'Low water pressure in residential area',
-    location: 'Oak Street, Sector 5',
-    status: 'resolved',
-    date: '2026-02-18',
-    citizenName: 'Michael Brown',
-    adminResponse: 'Issue has been resolved. Water pressure is now back to normal.'
-  }]);
-  
-  const [feedback, setFeedback] = useState(() => {
-    const stored = localStorage.getItem('citiFeedback');
-    return stored ? JSON.parse(stored) : [];
-  });
+  const [currentUser, setCurrentUser] = useState(storedUser ? JSON.parse(storedUser) : null);
+  const [reports, setReports] = useState([]);
 
-  const [services, setServices] = useState(() => {
-    const sessionServices = sessionStorage.getItem('cityServices');
-    return sessionServices ? JSON.parse(sessionServices) : [];
-  });
+  const [feedback, setFeedback] = useState([]);
 
-  // Persist feedback to localStorage
+  const [services, setServices] = useState([]);
+
+  // Persist current user and feedback to localStorage
+  useEffect(() => {
+    if (currentUser) {
+      localStorage.setItem('currentUser', JSON.stringify(currentUser));
+    } else {
+      localStorage.removeItem('currentUser');
+    }
+  }, [currentUser]);
+
   useEffect(() => {
     localStorage.setItem('citiFeedback', JSON.stringify(feedback));
   }, [feedback]);
@@ -65,15 +43,48 @@ export const AppProvider = ({
     }
   }, [userRole]);
 
+  useEffect(() => {
+    fetchServices()
+      .then(data => {
+        if (Array.isArray(data)) setServices(data);
+      })
+      .catch(error => {
+        console.error('Failed to load services from backend:', error);
+      });
+
+    fetchReports()
+      .then(data => {
+        if (Array.isArray(data)) setReports(data);
+      })
+      .catch(error => {
+        console.error('Failed to load reports from backend:', error);
+      });
+
+    fetchFeedback()
+      .then(data => {
+        if (Array.isArray(data)) setFeedback(data);
+      })
+      .catch(error => {
+        console.error('Failed to load feedback from backend:', error);
+      });
+  }, []);
+
   const addReport = report => {
     const newReport = {
       ...report,
-      id: Date.now().toString(),
       date: new Date().toISOString().split('T')[0],
       status: 'pending',
       adminResponse: null
     };
-    setReports([newReport, ...reports]);
+
+    createReport(newReport)
+      .then(savedReport => {
+        setReports([savedReport, ...reports]);
+      })
+      .catch(error => {
+        console.error('Failed to save report to backend:', error);
+        setReports([newReport, ...reports]);
+      });
   };
 
   const updateReportStatus = (id, status) => {
@@ -95,7 +106,18 @@ export const AppProvider = ({
       ...feedbackItem,
       id: feedbackItem.id || Date.now().toString()
     };
-    setFeedback([newFeedback, ...feedback]);
+
+    const feedbackPayload = { ...newFeedback };
+    delete feedbackPayload.id;
+
+    createFeedback(feedbackPayload)
+      .then(savedFeedback => {
+        setFeedback([savedFeedback, ...feedback]);
+      })
+      .catch(error => {
+        console.error('Failed to save feedback to backend:', error);
+        setFeedback([newFeedback, ...feedback]);
+      });
   };
 
   const updateServices = (updatedServices) => {
@@ -106,6 +128,8 @@ export const AppProvider = ({
     value: {
       userRole,
       setUserRole,
+      currentUser,
+      setCurrentUser,
       reports,
       addReport,
       updateReportStatus,

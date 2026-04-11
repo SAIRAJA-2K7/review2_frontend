@@ -64,11 +64,11 @@ export function OnboardingScreen() {
     if (currentSlide < slides.length - 1) {
       setCurrentSlide(currentSlide + 1);
     } else {
-      navigate('/login');
+      navigate('/city-details');
     }
   };
   const handleSkip = () => {
-    navigate('/login');
+    navigate('/city-details');
   };
   const slide = slides[currentSlide];
   const Icon = slide.icon;

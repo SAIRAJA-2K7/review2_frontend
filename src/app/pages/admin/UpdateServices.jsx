@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { toast } from 'sonner';
 import { Toaster } from '../../components/ui/sonner';
 import { useApp } from '../../context/AppContext';
+import { createService, updateService, deleteService } from '../../services/api';
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 const initialServices = [{
   id: '1',
@@ -90,34 +91,59 @@ export function UpdateServices() {
     }
     setIsDialogOpen(true);
   };
-  const handleSubmit = e => {
+  const handleSubmit = async e => {
     e.preventDefault();
     if (!formData.name || !formData.category || !formData.location) {
       toast.error('Please fill in all required fields');
       return;
     }
-    let updatedServices;
-    if (editingService) {
-      updatedServices = services.map(s => s.id === editingService.id ? {
-        ...formData,
-        id: editingService.id
-      } : s);
-      toast.success('Service updated successfully');
-    } else {
-      const newService = {
-        ...formData,
-        id: Date.now().toString()
-      };
-      updatedServices = [newService, ...services];
-      toast.success('Service added successfully');
+    try {
+      let updatedServices;
+      if (editingService) {
+        const payload = {
+          name: formData.name,
+          category: formData.category,
+          location: formData.location,
+          hours: formData.hours,
+          phone: formData.phone,
+          status: formData.status,
+          description: formData.description
+        };
+        const savedService = await updateService(editingService.id, payload);
+        updatedServices = services.map(s => String(s.id) === String(editingService.id) ? savedService : s);
+        toast.success('Service updated successfully');
+      } else {
+        const payload = {
+          name: formData.name,
+          category: formData.category,
+          location: formData.location,
+          hours: formData.hours,
+          phone: formData.phone,
+          status: formData.status,
+          description: formData.description
+        };
+        const savedService = await createService(payload);
+        updatedServices = [savedService, ...services];
+        toast.success('Service added successfully');
+      }
+      updateServices(updatedServices);
+      setIsDialogOpen(false);
+      setEditingService(null);
+    } catch (error) {
+      console.error('Failed to save service:', error);
+      toast.error('Unable to save service. Please try again.');
     }
-    updateServices(updatedServices);
-    setIsDialogOpen(false);
   };
-  const handleDelete = id => {
-    const updatedServices = services.filter(s => s.id !== id);
-    updateServices(updatedServices);
-    toast.success('Service deleted successfully');
+  const handleDelete = async id => {
+    try {
+      await deleteService(id);
+      const updatedServices = services.filter(s => String(s.id) !== String(id));
+      updateServices(updatedServices);
+      toast.success('Service deleted successfully');
+    } catch (error) {
+      console.error('Failed to delete service:', error);
+      toast.error('Unable to delete service. Please try again.');
+    }
   };
   const getCategoryColor = category => {
     const colors = {

@@ -21,7 +21,8 @@ export function LoginScreen() {
   const [captchaInput, setCaptchaInput] = useState('');
   const navigate = useNavigate();
   const {
-    setUserRole
+    setUserRole,
+    setCurrentUser
   } = useApp();
 
   // Generate random captcha text
@@ -41,6 +42,15 @@ export function LoginScreen() {
   const isValidEmail = email => /^\S+@\S+\.\S+$/.test(email);
   const isNumeric = value => /^\d+$/.test(value);
 
+  const validatePassword = pwd => {
+    if (pwd.length > 10) return false;
+    if (!/[A-Z]/.test(pwd)) return false;
+    if (!/[a-z]/.test(pwd)) return false;
+    if (!/\d/.test(pwd)) return false;
+    if (!/[!@#$%^&*]/.test(pwd)) return false;
+    return true;
+  };
+
   const handleSubmit = async e => {
     e.preventDefault();
     if (!username || !password) {
@@ -55,8 +65,8 @@ export function LoginScreen() {
       toast.error('Username must be at least 5 characters long');
       return;
     }
-    if (password.length < 8) {
-      toast.error('Password must be at least 8 characters long');
+    if (!validatePassword(password)) {
+      toast.error('Password must be up to 10 characters and contain at least one uppercase letter, one lowercase letter, one number, and one special character (!@#$%^&*).');
       return;
     }
     if (captchaInput.toLowerCase() !== captchaText.toLowerCase()) {

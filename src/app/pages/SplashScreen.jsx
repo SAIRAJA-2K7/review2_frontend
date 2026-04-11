@@ -7,7 +7,7 @@ export function SplashScreen() {
   const navigate = useNavigate();
   useEffect(() => {
     const timer = setTimeout(() => {
-      navigate('/overview');
+      navigate('/onboarding');
     }, 2500);
     return () => clearTimeout(timer);
   }, [navigate]);
